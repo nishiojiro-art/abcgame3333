@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>みーちゃんのABCゲーム</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    body {
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      background: linear-gradient(135deg, #e0f7fa 0%, #fff9c4 100%);
+      height: 100vh; display: flex; flex-direction: column; align-items: center;
+      justify-content: space-between; padding: 15px; overflow: hidden;
+    }
+    header {
+      width: 100%; max-width: 900px; display: flex; justify-content: space-between; align-items: center;
+    }
+    h1 { color: #0277bd; font-size: 1.8rem; }
+    .btn {
+      background: #4fc3f7; color: white; border: none; padding: 8px 16px;
+      border-radius: 20px; font-weight: bold; cursor: pointer; box-shadow: 0 4px 0 #0288d1;
+    }
+    .btn:active { transform: translateY(4px); box-shadow: none; }
+    
+    .game-area {
+      display: flex; align-items: center; justify-content: center;
+      gap: 15px; width: 100%; max-width: 900px; margin: 10px 0;
+    }
+    .nav-btn {
+      background: #ffb74d; color: white; border: none; width: 60px; height: 60px;
+      border-radius: 50%; font-size: 2rem; font-weight: bold; cursor: pointer;
+      box-shadow: 0 4px 0 #f57c00; display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .nav-btn:active { transform: translateY(4px); box-shadow: none; }
+    .nav-btn:disabled { background: #ccc; box-shadow: none; cursor: default; }
+
+    .main-card {
+      background: white; border-radius: 24px; padding: 20px; flex-grow: 1; max-width: 750px;
+      display: flex; flex-direction: column; align-items: center;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.1); border: 4px solid #b2ebf2;
+    }
+    .image-container {
+      width: 160px; height: 160px; display: flex; align-items: center; justify-content: center;
+      background: #f9f9f9; border-radius: 16px; margin-bottom: 15px; font-size: 5rem;
+      border: 2px dashed #b2dfdb;
+    }
+    .word-display { display: flex; gap: 10px; margin-bottom: 10px; min-height: 70px; }
+    .char-box {
+      width: 55px; height: 65px; border: 3px solid #ccc; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 2.5rem; font-weight: bold; color: #333; background: #fafafa;
+    }
+    .char-box.typed { background: #c8e6c9; border-color: #66bb6a; color: #2e7d32; }
+    .char-box.next {
+      border-color: #ff9800; background: #fff3e0; animation: pulse 1s infinite alternate;
+    }
+    @keyframes pulse {
+      0% { transform: scale(1); box-shadow: 0 0 0 rgba(255,152,0,0.4); }
+      100% { transform: scale(1.05); box-shadow: 0 0 12px rgba(255,152,0,0.8); }
+    }
+    .keyboard {
+      display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 850px;
+      background: #ffffff; padding: 15px; border-radius: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+    }
+    .kb-row { display: flex; justify-content: center; gap: 6px; }
+    .key {
+      width: 48px; height: 54px; border-radius: 10px; background: #eceff1;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.5rem; font-weight: bold; color: #455a64; box-shadow: 0 4px 0 #cfd8dc;
+    }
+    .key.target {
+      background: #ffe082; color: #e65100; border: 2px solid #ffb300;
+      box-shadow: 0 4px 0 #ff8f00; animation: keyGlow 0.8s infinite alternate;
+    }
+    @keyframes keyGlow {
+      0% { transform: translateY(0); }
+      100% { transform: translateY(-4px); }
+    }
+    .overlay {
+      position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+      background: rgba(255, 255, 255, 0.98); display: flex; flex-direction: column;
+      align-items: center; justify-content: center; z-index: 9999; gap: 30px;
+    }
+    .start-btn-large {
+      background: #ff9800; color: white; border: none; padding: 20px 60px;
+      border-radius: 50px; font-size: 2.5rem; font-weight: bold; cursor: pointer;
+      box-shadow: 0 8px 0 #e65100; transition: all 0.1s;
+    }
+    .start-btn-large:active { transform: translateY(6px); box-shadow: 0 2px 0 #e65100; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>みーちゃんのABCゲーム</h1>
+    <button class="btn" onclick="toggleLayout()">配列切替 (QWERTY / ABC)</button>
+  </header>
+
+  <div class="game-area">
+    <button class="nav-btn" id="prev-btn" onclick="prevWord()">◀</button>
+    <div class="main-card">
+      <div class="image-container" id="img-box">🍎</div>
+      <div class="word-display" id="word-box"></div>
+    </div>
+    <button class="nav-btn" id="next-btn" onclick="nextWord()">▶</button>
+  </div>
+
+  <div class="keyboard" id="keyboard"></div>
+
+  <!-- スタート画面 -->
+  <div id="start-overlay" class="overlay">
+    <h1 style="font-size: 3.5rem; color: #0288d1; text-align: center;">みーちゃんの<br>ABCゲーム</h1>
+    <button class="start-btn-large" id="main-start-btn">スタート！</button>
+  </div>
+
+  <!-- クリア画面 -->
+  <div id="clear-overlay" class="overlay hidden">
+    <h1 style="font-size: 3.5rem; color: #e91e63;">💯 素晴らしい！ 💯</h1>
+    <div style="font-size: 5rem;">💮💮💮💮💮</div>
+    <h2 style="font-size: 2.5rem;">100点！はなまる5個！</h2>
+    <button class="start-btn-large" style="font-size: 2rem; padding: 15px 40px;" onclick="restartGame()">もういちど遊ぶ</button>
+  </div>
+
+  <script>
+    const words = [
+      { word: "APPLE", emoji: "🍎" }, { word: "BALL", emoji: "⚽" },
+      { word: "CAT", emoji: "🐱" }, { word: "DOG", emoji: "🐶" },
+      { word: "ELEPHANT", emoji: "🐘" }, { word: "FISH", emoji: "🐟" },
+      { word: "GORILLA", emoji: "🦍" }, { word: "HAT", emoji: "🎩" },
+      { word: "IGLOO", emoji: "🧊" }, { word: "JUICE", emoji: "🧃" },
+      { word: "KANGAROO", emoji: "🦘" }, { word: "LION", emoji: "🦁" },
+      { word: "MONKEY", emoji: "🐒" }, { word: "NO", emoji: "🚫" },
+      { word: "OCTOPUS", emoji: "🐙" }, { word: "PIG", emoji: "🐷" },
+      { word: "QUESTION", emoji: "❓" }, { word: "RING", emoji: "💍" },
+      { word: "SUN", emoji: "☀️" }, { word: "TRAIN", emoji: "🚅" },
+      { word: "UMBRELLA", emoji: "☂️" }, { word: "VAN", emoji: "🚐" },
+      { word: "WATCH", emoji: "⌚" }, { word: "BOX", emoji: "📦" },
+      { word: "YELLOW", emoji: "💛" }, { word: "ZOO", emoji: "🦁" }
+    ];
+
+    let currentIndex = 0;
+    let charIndex = 0;
+    let isAbcLayout = false; // デフォルトはQWERTY配列
+    let isProcessing = false;
+
+    const abcLayout = [
+      ["A", "B", "C", "D", "E", "F", "G"],
+      ["H", "I", "J", "K", "L", "M", "N"],
+      ["O", "P", "Q", "R", "S", "T", "U"],
+      ["V", "W", "X", "Y", "Z"]
+    ];
+
+    const qwertyLayout = [
+      ["Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P"],
+      ["A", "S", "D", "F", "G", "H", "J", "K", "L"],
+      ["Z", "X", "C", "V", "B", "N", "M"]
+    ];
+
+    const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+    // ブラウザ標準の読み上げ機能 (Web Speech API) を使用する関数
+    function speakAudio(text) {
+      return new Promise((resolve) => {
+        if (!('speechSynthesis' in window)) {
+          resolve();
+          return;
+        }
+
+        // 既存の発音を停止
+        window.speechSynthesis.cancel();
+
+        const uttr = new SpeechSynthesisUtterance(text);
+        uttr.lang = 'en-US'; // アメリカ英語
+        uttr.rate = 0.85;   // お子様向けに少しだけゆっくり
+
+        uttr.onend = () => resolve();
+        uttr.onerror = () => resolve();
+
+        window.speechSynthesis.speak(uttr);
+      });
+    }
+
+    function renderKeyboard() {
+      const kb = document.getElementById('keyboard');
+      kb.innerHTML = '';
+      const layout = isAbcLayout ? abcLayout : qwertyLayout;
+      const targetChar = words[currentIndex].word[charIndex];
+
+      layout.forEach(row => {
+        const rowDiv = document.createElement('div');
+        rowDiv.className = 'kb-row';
+        row.forEach(key => {
+          const keyDiv = document.createElement('div');
+          keyDiv.className = 'key' + (key === targetChar ? ' target' : '');
+          keyDiv.textContent = key;
+          rowDiv.appendChild(keyDiv);
+        });
+        kb.appendChild(rowDiv);
+      });
+    }
+
+    function renderWord() {
+      const current = words[currentIndex];
+      document.getElementById('img-box').textContent = current.emoji;
+      const box = document.getElementById('word-box');
+      box.innerHTML = '';
+
+      for (let i = 0; i < current.word.length; i++) {
+        const charBox = document.createElement('div');
+        charBox.className = 'char-box';
+        if (i < charIndex) {
+          charBox.textContent = current.word[i];
+          charBox.classList.add('typed');
+        } else if (i === charIndex) {
+          charBox.textContent = current.word[i];
+          charBox.classList.add('next');
+        } else {
+          charBox.textContent = current.word[i];
+        }
+        box.appendChild(charBox);
+      }
+
+      document.getElementById('prev-btn').disabled = (currentIndex === 0);
+      document.getElementById('next-btn').disabled = (currentIndex === words.length - 1);
+      renderKeyboard();
+    }
+
+    async function loadCurrentWord() {
+      charIndex = 0;
+      renderWord();
+      await speakAudio(words[currentIndex].word);
+      isProcessing = false;
+    }
+
+    async function handleKeyPress(key) {
+      if (isProcessing) return;
+
+      const targetKey = words[currentIndex].word[charIndex];
+      if (key.toUpperCase() === targetKey) {
+        charIndex++;
+        renderWord();
+
+        if (charIndex >= words[currentIndex].word.length) {
+          isProcessing = true;
+          
+          // 1. 正解単語を発音 (例: Apple)
+          await speakAudio(words[currentIndex].word);
+          await sleep(300);
+          
+          // 2. 「Great job, Mi-chan!」を発音
+          await speakAudio("Great job, Mi-chan!");
+          
+          // 3. 【1秒間のインターバル】を置いて次の単語へ
+          await sleep(1000);
+          
+          currentIndex++;
+          if (currentIndex < words.length) {
+            loadCurrentWord();
+          } else {
+            showClearScreen();
+          }
+        } else {
+          // 1文字ずつの発音
+          speakAudio(targetKey);
+        }
+      }
+    }
+
+    function prevWord() {
+      if (currentIndex > 0 && !isProcessing) {
+        currentIndex--;
+        loadCurrentWord();
+      }
+    }
+
+    function nextWord() {
+      if (currentIndex < words.length - 1 && !isProcessing) {
+        currentIndex++;
+        loadCurrentWord();
+      }
+    }
+
+    async function showClearScreen() {
+      document.getElementById('clear-overlay').classList.remove('hidden');
+      await speakAudio("Fantastic! Wonderful! 100 points! Five Hanamaru!");
+      isProcessing = false;
+    }
+
+    function toggleLayout() {
+      isAbcLayout = !isAbcLayout;
+      renderKeyboard();
+    }
+
+    // スタートボタンクリック時（初回クリックでブラウザの音声再生制限を解除）
+    document.getElementById('main-start-btn').addEventListener('click', function() {
+      document.getElementById('start-overlay').classList.add('hidden');
+      loadCurrentWord();
+    });
+
+    function restartGame() {
+      currentIndex = 0;
+      document.getElementById('clear-overlay').classList.add('hidden');
+      loadCurrentWord();
+    }
+
+    renderWord();
+
+    window.addEventListener('keydown', (e) => {
+      if (!document.getElementById('start-overlay').classList.contains('hidden')) return;
+      if (e.key.length === 1 && e.key.match(/[a-zA-Z]/)) {
+        handleKeyPress(e.key);
+      }
+    });
+  </script>
+</body>
+</html>
